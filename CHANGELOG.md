@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [13.3.0] - 2026-12-01
+
 ### Added
 
 - Phone and address verification, matching API spec v3.1215.0:
