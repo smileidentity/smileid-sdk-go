@@ -477,6 +477,15 @@ func TestReportFraud(t *testing.T) {
 	})
 }
 
+func TestResetIDNumberRateLimit(t *testing.T) {
+	rec, out := &recorder{}, &models.RateLimitResetResponse{}
+	err := ResetIDNumberRateLimit(ctx, rec, models.RateLimitResetParams{Country: "NG", IDType: "BVN", IDNumber: "00000000000"}, out)
+	check(t, rec, err, out, shape{
+		Method: "POST", Path: "/v3/services/id_number_rate_limit_reset", Authenticated: true, BodyKind: BodyMultipart,
+		Parts: []string{"country=NG", "id_type=BVN", "id_number=00000000000"},
+	})
+}
+
 func TestServiceLookups(t *testing.T) {
 	tests := []struct {
 		name  string

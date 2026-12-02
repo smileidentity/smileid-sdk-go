@@ -488,6 +488,16 @@ idStatus, err := client.Services.IDStatus(ctx, usesmileid.IDStatusParams{
 })
 ```
 
+When requests for one ID number are blocked with a rate limit error, clear the block with `ResetIDNumberRateLimit`. It resets your own account's count only.
+
+```go
+reset, err := client.Services.ResetIDNumberRateLimit(ctx, usesmileid.RateLimitResetParams{
+    Country:  "NG",
+    IDType:   "BVN",
+    IDNumber: "00000000000",
+})
+```
+
 ## Error handling
 
 Every failure returns a typed error over a shared base. Match a specific type with `errors.As` and read the fields you need.

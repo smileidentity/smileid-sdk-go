@@ -21,6 +21,7 @@ type (
 	ValidDocument              = models.ValidDocument
 	SupportedDocumentsResponse = models.SupportedDocumentsResponse
 	IDStatusResponse           = models.IDStatusResponse
+	RateLimitResetResponse     = models.RateLimitResetResponse
 	ReplayCallbackResponse     = models.ReplayCallbackResponse
 	ReportUserFraudResponse    = models.ReportUserFraudResponse
 	OneTimeAMLResult           = models.OneTimeAMLResult
@@ -58,6 +59,7 @@ type (
 	FlagFraudParams                     = models.FlagFraudParams
 	ClearFraudParams                    = models.ClearFraudParams
 	IDStatusParams                      = models.IDStatusParams
+	RateLimitResetParams                = models.RateLimitResetParams
 	BankCodesParams                     = models.BankCodesParams
 	SupportedIDTypesParams              = models.SupportedIDTypesParams
 	SupportedDocumentsParams            = models.SupportedDocumentsParams

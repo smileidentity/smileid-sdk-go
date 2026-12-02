@@ -1,5 +1,5 @@
 {
-  "spec_tag": "v3.1215.0",
+  "spec_tag": "v3.1254.0",
   "operations": {
     "createSmileLink": {
       "method": "Client.SmileLinks.Create",
@@ -16,6 +16,10 @@
     "getIdStatus": {
       "method": "Client.Services.IDStatus",
       "path": "GET /v3/services/id_status"
+    },
+    "resetIdNumberRateLimit": {
+      "method": "Client.Services.ResetIDNumberRateLimit",
+      "path": "POST /v3/services/id_number_rate_limit_reset"
     },
     "getSmileLink": {
       "method": "Client.SmileLinks.Get",
