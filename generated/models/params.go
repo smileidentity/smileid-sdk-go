@@ -165,6 +165,14 @@ type IDStatusParams struct {
 	IDType  string
 }
 
+// RateLimitResetParams holds the multipart fields for
+// POST /v3/services/id_number_rate_limit_reset.
+type RateLimitResetParams struct {
+	Country  string
+	IDType   string
+	IDNumber string
+}
+
 // BankCodesParams holds the optional query for GET /v3/services/bank_codes.
 type BankCodesParams struct {
 	Country *string

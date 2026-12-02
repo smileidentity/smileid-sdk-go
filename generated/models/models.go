@@ -133,6 +133,12 @@ type IDStatusResponse struct {
 	LastCheckSuccessRate string `json:"last_check_success_rate"`
 }
 
+// RateLimitResetResponse is returned by POST /v3/services/id_number_rate_limit_reset.
+type RateLimitResetResponse struct {
+	Message string `json:"message"`
+	Status  string `json:"status"`
+}
+
 // ReplayCallbackResponse is returned by POST /v3/replay/{job_id}.
 type ReplayCallbackResponse struct {
 	Status  string `json:"status"`
