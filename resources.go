@@ -439,6 +439,20 @@ func (r *ServicesResource) IDStatus(ctx context.Context, params IDStatusParams, 
 	return &out, nil
 }
 
+// ResetIDNumberRateLimit clears the rate limit block on one ID number
+// (POST /v3/services/id_number_rate_limit_reset). The token must not be bound
+// to a product. The call is not retried.
+func (r *ServicesResource) ResetIDNumberRateLimit(ctx context.Context, params RateLimitResetParams, opts ...RequestOption) (*RateLimitResetResponse, error) {
+	ctx, cancel := r.c.withTimeout(ctx, resolveOptions(opts))
+	defer cancel()
+
+	var out RateLimitResetResponse
+	if err := operations.ResetIDNumberRateLimit(ctx, r.c.transport, params, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 // AMLResource covers One-Time AML screening and AML Monitoring.
 type AMLResource struct{ c *Client }
 

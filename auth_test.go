@@ -230,6 +230,10 @@ func TestNonJobTokenBindsNothing(t *testing.T) {
 			})
 			return err
 		}},
+		{"id_number_rate_limit_reset", func(c *Client) error {
+			_, err := c.Services.ResetIDNumberRateLimit(context.Background(), RateLimitResetParams{Country: "NG", IDType: "BVN", IDNumber: "1"})
+			return err
+		}},
 		{"id_status", func(c *Client) error {
 			_, err := c.Services.IDStatus(context.Background(), IDStatusParams{Country: "NG", IDType: "NIN"})
 			return err

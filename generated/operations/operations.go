@@ -419,6 +419,16 @@ func IDStatus(ctx context.Context, d Doer, p models.IDStatusParams, out *models.
 	return d.Do(ctx, r, out)
 }
 
+// ResetIDNumberRateLimit builds and sends POST /v3/services/id_number_rate_limit_reset.
+// The token carries no product claim. The call is not retried.
+func ResetIDNumberRateLimit(ctx context.Context, d Doer, p models.RateLimitResetParams, out *models.RateLimitResetResponse) error {
+	r := &Request{Method: "POST", Path: "/v3/services/id_number_rate_limit_reset", Authenticated: true, BodyKind: BodyMultipart}
+	r.scalar("country", p.Country)
+	r.scalar("id_type", p.IDType)
+	r.scalar("id_number", p.IDNumber)
+	return d.Do(ctx, r, out)
+}
+
 func buildAMLParts(r *Request, p models.OneTimeAMLParams) {
 	r.jsonPart("countries", p.Countries)
 	r.scalar("full_name", p.FullName)

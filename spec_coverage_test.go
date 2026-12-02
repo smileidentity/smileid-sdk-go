@@ -202,6 +202,9 @@ var operationCalls = map[string]func(context.Context, operations.Doer) error{
 	"IDStatus": func(ctx context.Context, d operations.Doer) error {
 		return operations.IDStatus(ctx, d, IDStatusParams{}, &IDStatusResponse{})
 	},
+	"ResetIDNumberRateLimit": func(ctx context.Context, d operations.Doer) error {
+		return operations.ResetIDNumberRateLimit(ctx, d, RateLimitResetParams{}, &RateLimitResetResponse{})
+	},
 	"OneTimeAML": func(ctx context.Context, d operations.Doer) error {
 		return operations.OneTimeAML(ctx, d, OneTimeAMLParams{}, &AcceptedResponse{})
 	},

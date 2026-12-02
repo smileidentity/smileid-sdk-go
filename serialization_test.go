@@ -246,6 +246,39 @@ func TestReportFraudMultipart(t *testing.T) {
 	assertScalar(t, parts, "reported_by", "risk@partner.example")
 }
 
+func TestResetIDNumberRateLimitMultipart(t *testing.T) {
+	var cap captured
+	c := testClient(t, captureHandler(&cap, http.StatusOK, `{"message":"Rate limit reset successful","status":"OK"}`))
+
+	got, err := c.Services.ResetIDNumberRateLimit(context.Background(), RateLimitResetParams{
+		Country: "NG", IDType: "BVN", IDNumber: "00000000000",
+	})
+	if err != nil {
+		t.Fatalf("ResetIDNumberRateLimit: %v", err)
+	}
+	if got.Message != "Rate limit reset successful" || got.Status != "OK" {
+		t.Errorf("response = %+v", got)
+	}
+	if cap.method != http.MethodPost || cap.path != "/v3/services/id_number_rate_limit_reset" {
+		t.Errorf("request = %s %s", cap.method, cap.path)
+	}
+	parts := parseMultipart(t, cap.contentType, cap.body)
+	assertScalar(t, parts, "country", "NG")
+	assertScalar(t, parts, "id_type", "BVN")
+	assertScalar(t, parts, "id_number", "00000000000")
+}
+
+func TestResetIDNumberRateLimitForbidden(t *testing.T) {
+	var cap captured
+	c := testClient(t, captureHandler(&cap, http.StatusForbidden,
+		`{"message":"This token cannot reset rate limits. Use a token without a product.","status":"Forbidden"}`))
+
+	got, err := c.Services.ResetIDNumberRateLimit(context.Background(), RateLimitResetParams{Country: "NG", IDType: "BVN", IDNumber: "1"})
+	if err == nil || got != nil {
+		t.Fatalf("got %v, %v; want an error", got, err)
+	}
+}
+
 func assertScalar(t *testing.T, parts []capturedPart, name, want string) {
 	t.Helper()
 	p := onePart(t, parts, name)
