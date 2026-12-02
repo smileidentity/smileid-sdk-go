@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [13.4.0] - 2026-12-02
+
 ### Added
 
 - `Services.ResetIDNumberRateLimit` clears the rate limit block on one ID number (`POST /v3/services/id_number_rate_limit_reset`), matching API spec v3.1254.0. It takes the new `RateLimitResetParams` and returns a `RateLimitResetResponse`. The token carries no product claim. The call is not retried.
