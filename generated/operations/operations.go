@@ -649,12 +649,14 @@ func GetSmileLink(ctx context.Context, d Doer, refID string, out *models.SmileLi
 }
 
 // UpdateSmileLink builds and sends PUT /v3/smile_links/{refId}. Only the
-// fields that are set are sent.
+// fields that are set are sent. The call is retried: the update sends no
+// emails or webhooks and bills nothing, so a repeat is safe.
 func UpdateSmileLink(ctx context.Context, d Doer, refID string, p models.UpdateSmileLinkParams, out *models.SmileLink) error {
 	r := &Request{
 		Method:        "PUT",
 		Path:          "/v3/smile_links/" + url.PathEscape(refID),
 		Authenticated: true,
+		Idempotent:    true,
 		BodyKind:      BodyMultipart,
 	}
 	if p.IDTypes != nil {
