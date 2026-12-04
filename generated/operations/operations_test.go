@@ -828,7 +828,7 @@ func TestGetSmileLink(t *testing.T) {
 }
 
 func TestUpdateSmileLink(t *testing.T) {
-	base := shape{Method: "PUT", Path: "/v3/smile_links/ref-1", Authenticated: true, BodyKind: BodyMultipart}
+	base := shape{Method: "PUT", Path: "/v3/smile_links/ref-1", Authenticated: true, Idempotent: true, BodyKind: BodyMultipart}
 
 	t.Run("all fields", func(t *testing.T) {
 		rec, out := &recorder{}, &models.SmileLink{}
@@ -836,7 +836,7 @@ func TestUpdateSmileLink(t *testing.T) {
 		want := base
 		want.Parts = []string{smileLinkTypesJSON, "is_disabled=true"}
 		check(t, rec, err, out, want)
-		if rec.req.Product != "" || rec.req.Idempotent {
+		if rec.req.Product != "" || !rec.req.Idempotent {
 			t.Errorf("product = %q, idempotent = %v", rec.req.Product, rec.req.Idempotent)
 		}
 	})

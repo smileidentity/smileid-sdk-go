@@ -242,6 +242,20 @@ accepted, err := client.Documents.VerifyResidency(ctx, usesmileid.ResidencyDocum
 })
 ```
 
+#### Compare a document with the enrolled selfie
+
+To compare the document with a user's enrolled selfie instead of a fresh capture, pass `usesmileid.WithEnrolledImage()` and the enrolled `UserID` to `Verify`, `VerifyEnhanced` or `VerifyResidency`. Without a `UserID`, the call returns a `*ValidationError` before anything is sent. The SDK does not send `SelfieImage`, because the API ignores it. `LivenessImages` may be omitted, or sent to be checked against the enrolled selfie. If the user has no enrolled selfie, the job ends with status `error`.
+
+```go
+accepted, err := client.Documents.Verify(ctx, usesmileid.DocumentVerificationParams{
+    UserID:      usesmileid.String("user_123"),
+    Country:     "NG",
+    Document:    usesmileid.FromFile("document.jpg"),
+    UserDetails: userDetails,
+    Consent:     consent,
+}, usesmileid.WithEnrolledImage())
+```
+
 ### Biometric KYC
 
 ```go
@@ -463,7 +477,7 @@ for _, item := range page.Links {
 }
 ```
 
-When `CallbackURL` is empty, `Create` sends the client's default callback URL, and with none the API uses your configured callback. `Create` and `Update` are not retried automatically. `Get` returns a `*NotFoundError` for an unknown link.
+When `CallbackURL` is empty, `Create` sends the client's default callback URL, and with none the API uses your configured callback. `Create` is not retried automatically. `Update` is retried like `Get` and `List`, because a repeated update sends nothing and bills nothing. `Get` returns a `*NotFoundError` for an unknown link.
 
 ### Services
 

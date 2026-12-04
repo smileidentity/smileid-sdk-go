@@ -64,10 +64,18 @@ func validateAuthentication(p AuthenticationParams) error {
 	return validateUserDetails(p.UserDetails)
 }
 
+// validateEnrolledUser checks the UserID a use_enrolled_image grant needs.
+func validateEnrolledUser(userID *string) error {
+	if userID == nil || strings.TrimSpace(*userID) == "" {
+		return validationErrorf("user_id is required when use_enrolled_image is true")
+	}
+	return nil
+}
+
 func validateBiometricKYC(p BiometricKYCParams, useEnrolledImage bool) error {
 	if useEnrolledImage {
-		if p.UserID == nil || strings.TrimSpace(*p.UserID) == "" {
-			return validationErrorf("user_id is required when use_enrolled_image is true")
+		if err := validateEnrolledUser(p.UserID); err != nil {
+			return err
 		}
 	} else {
 		if p.SelfieImage == nil {
