@@ -125,10 +125,22 @@ func (r *BasicKYCResource) VerifySync(ctx context.Context, params BasicKYCParams
 type DocumentsResource struct{ c *Client }
 
 // Verify submits a document verification (POST /v3/document_verification).
+// With WithEnrolledImage, the document is compared against the enrolled selfie
+// of UserID, which is then required: SelfieImage is not sent, and
+// LivenessImages may be omitted or sent to be checked against the enrolled
+// selfie.
 func (r *DocumentsResource) Verify(ctx context.Context, params DocumentVerificationParams, opts ...RequestOption) (*AcceptedResponse, error) {
 	ro := resolveOptions(opts)
 	if err := validateUserDetails(params.UserDetails); err != nil {
 		return nil, err
+	}
+	if ro.enrolledImage {
+		if err := validateEnrolledUser(params.UserID); err != nil {
+			return nil, err
+		}
+		// The API compares the document against the enrolled selfie and
+		// ignores a selfie_image, so none is sent.
+		params.SelfieImage = nil
 	}
 	cb, err := r.c.resolveCallback(params.CallbackURL, ro)
 	if err != nil {
@@ -138,6 +150,7 @@ func (r *DocumentsResource) Verify(ctx context.Context, params DocumentVerificat
 
 	ctx, cancel := r.c.withTimeout(ctx, ro)
 	defer cancel()
+	ctx = withGrant(ctx, ro)
 
 	var out AcceptedResponse
 	if err := operations.DocumentVerification(ctx, r.c.transport, params, &out); err != nil {
@@ -148,7 +161,8 @@ func (r *DocumentsResource) Verify(ctx context.Context, params DocumentVerificat
 
 // VerifyResidency submits a residency document verification
 // (POST /v3/residency_document_verification). id_type defaults to PASSPORT, any
-// other value is rejected, and the visa image is required.
+// other value is rejected, and the visa image is required. WithEnrolledImage
+// works as for Verify.
 func (r *DocumentsResource) VerifyResidency(ctx context.Context, params ResidencyDocumentVerificationParams, opts ...RequestOption) (*AcceptedResponse, error) {
 	ro := resolveOptions(opts)
 	if params.IDType == "" {
@@ -163,6 +177,14 @@ func (r *DocumentsResource) VerifyResidency(ctx context.Context, params Residenc
 	if err := validateUserDetails(params.UserDetails); err != nil {
 		return nil, err
 	}
+	if ro.enrolledImage {
+		if err := validateEnrolledUser(params.UserID); err != nil {
+			return nil, err
+		}
+		// The API compares the document against the enrolled selfie and
+		// ignores a selfie_image, so none is sent.
+		params.SelfieImage = nil
+	}
 	cb, err := r.c.resolveCallback(params.CallbackURL, ro)
 	if err != nil {
 		return nil, err
@@ -171,6 +193,7 @@ func (r *DocumentsResource) VerifyResidency(ctx context.Context, params Residenc
 
 	ctx, cancel := r.c.withTimeout(ctx, ro)
 	defer cancel()
+	ctx = withGrant(ctx, ro)
 
 	var out AcceptedResponse
 	if err := operations.ResidencyDocumentVerification(ctx, r.c.transport, params, &out); err != nil {
@@ -181,6 +204,7 @@ func (r *DocumentsResource) VerifyResidency(ctx context.Context, params Residenc
 
 // VerifyEnhanced submits an enhanced document verification
 // (POST /v3/enhanced_document_verification). id_type is required.
+// WithEnrolledImage works as for Verify.
 func (r *DocumentsResource) VerifyEnhanced(ctx context.Context, params DocumentVerificationParams, opts ...RequestOption) (*AcceptedResponse, error) {
 	ro := resolveOptions(opts)
 	if params.IDType == nil || *params.IDType == "" {
@@ -188,6 +212,14 @@ func (r *DocumentsResource) VerifyEnhanced(ctx context.Context, params DocumentV
 	}
 	if err := validateUserDetails(params.UserDetails); err != nil {
 		return nil, err
+	}
+	if ro.enrolledImage {
+		if err := validateEnrolledUser(params.UserID); err != nil {
+			return nil, err
+		}
+		// The API compares the document against the enrolled selfie and
+		// ignores a selfie_image, so none is sent.
+		params.SelfieImage = nil
 	}
 	cb, err := r.c.resolveCallback(params.CallbackURL, ro)
 	if err != nil {
@@ -197,12 +229,22 @@ func (r *DocumentsResource) VerifyEnhanced(ctx context.Context, params DocumentV
 
 	ctx, cancel := r.c.withTimeout(ctx, ro)
 	defer cancel()
+	ctx = withGrant(ctx, ro)
 
 	var out AcceptedResponse
 	if err := operations.EnhancedDocumentVerification(ctx, r.c.transport, params, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
+}
+
+// withGrant binds the use_enrolled_image grant into the job's token when the
+// call passed WithEnrolledImage.
+func withGrant(ctx context.Context, ro *requestOptions) context.Context {
+	if ro.enrolledImage {
+		return withEnrolledImageGrant(ctx)
+	}
+	return ctx
 }
 
 // BiometricKYCResource covers biometric KYC verification.
@@ -222,9 +264,7 @@ func (r *BiometricKYCResource) Verify(ctx context.Context, params BiometricKYCPa
 
 	ctx, cancel := r.c.withTimeout(ctx, ro)
 	defer cancel()
-	if ro.enrolledImage {
-		ctx = withEnrolledImageGrant(ctx)
-	}
+	ctx = withGrant(ctx, ro)
 
 	var out AcceptedResponse
 	if err := operations.BiometricKYC(ctx, r.c.transport, params, &out); err != nil {
@@ -674,7 +714,8 @@ func (r *SmileLinksResource) Get(ctx context.Context, refID string, opts ...Requ
 // Update changes a Smile Link's IDTypes and/or disables or re-enables it
 // (PUT /v3/smile_links/{refId}). Set at least one field. It returns the full,
 // updated link. The API rejects an IDTypes change to a single-use link that
-// has been used (409) and any change to an expired link (410).
+// has been used (409) and any change to an expired link (410). The call is
+// retried automatically, because a repeated update is safe.
 func (r *SmileLinksResource) Update(ctx context.Context, refID string, params UpdateSmileLinkParams, opts ...RequestOption) (*SmileLink, error) {
 	ro := resolveOptions(opts)
 	if err := validateUpdateSmileLink(refID, params); err != nil {

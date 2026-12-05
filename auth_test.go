@@ -530,6 +530,135 @@ func TestGrantDoesNotReachLaterRequests(t *testing.T) {
 	}
 }
 
+// documentGrantJobs calls each document verification method with a selfie,
+// the given liveness images and user ID, and the options.
+func documentGrantJobs(liveness []*BinaryInput, userID *string) []struct {
+	product string
+	call    func(c *Client, opts ...RequestOption) error
+} {
+	doc := func(idType *string) DocumentVerificationParams {
+		return DocumentVerificationParams{
+			Country:        "NG",
+			IDType:         idType,
+			SelfieImage:    FromBytes(jpegBytes, "s.jpg"),
+			LivenessImages: liveness,
+			Document:       FromBytes(jpegBytes, "d.jpg"),
+			UserDetails:    validUserDetails(),
+			Consent:        validConsent(),
+			UserID:         userID,
+		}
+	}
+	return []struct {
+		product string
+		call    func(c *Client, opts ...RequestOption) error
+	}{
+		{"document_verification", func(c *Client, opts ...RequestOption) error {
+			_, err := c.Documents.Verify(context.Background(), doc(nil), opts...)
+			return err
+		}},
+		{"enhanced_document_verification", func(c *Client, opts ...RequestOption) error {
+			_, err := c.Documents.VerifyEnhanced(context.Background(), doc(String("PASSPORT")), opts...)
+			return err
+		}},
+		{"residency_document_verification", func(c *Client, opts ...RequestOption) error {
+			p := residencyParams()
+			p.LivenessImages = liveness
+			p.UserID = userID
+			_, err := c.Documents.VerifyResidency(context.Background(), p, opts...)
+			return err
+		}},
+	}
+}
+
+func TestDocumentEnrolledImageGrantIsBoundToTheJobToken(t *testing.T) {
+	for _, withLiveness := range []bool{true, false} {
+		var liveness []*BinaryInput
+		if withLiveness {
+			liveness = livenessSet(6)
+		}
+		for _, job := range documentGrantJobs(liveness, String("user-1")) {
+			t.Run(fmt.Sprintf("%s liveness=%v", job.product, withLiveness), func(t *testing.T) {
+				var tr tokenRecorder
+				var cap captured
+				c := testClient(t, tr.handler(func(w http.ResponseWriter, r *http.Request) {
+					cap.body = readBody(r)
+					cap.contentType = r.Header.Get("Content-Type")
+					accepted(w, r)
+				}))
+
+				if err := job.call(c, WithEnrolledImage()); err != nil {
+					t.Fatalf("call: %v", err)
+				}
+				assertClaims(t, tr.lastClaims(t), map[string]string{
+					"user_id":            "user-1",
+					"product":            job.product,
+					"use_enrolled_image": "true",
+				})
+				parts := parseMultipart(t, cap.contentType, cap.body)
+				for _, name := range []string{"use_enrolled_image", "selfie_image"} {
+					if got := partsByName(parts, name); len(got) != 0 {
+						t.Errorf("job body carried %q", name)
+					}
+				}
+				if got, want := len(partsByName(parts, "liveness_images")), len(liveness); got != want {
+					t.Errorf("liveness_images parts = %d, want %d", got, want)
+				}
+				if got := partsByName(parts, "document"); len(got) != 1 {
+					t.Errorf("document parts = %d, want 1", len(got))
+				}
+			})
+		}
+	}
+}
+
+func TestDocumentWithoutGrantSendsTheSelfie(t *testing.T) {
+	for _, job := range documentGrantJobs(livenessSet(6), String("user-1")) {
+		t.Run(job.product, func(t *testing.T) {
+			var tr tokenRecorder
+			var cap captured
+			c := testClient(t, tr.handler(func(w http.ResponseWriter, r *http.Request) {
+				cap.body = readBody(r)
+				cap.contentType = r.Header.Get("Content-Type")
+				accepted(w, r)
+			}))
+
+			if err := job.call(c); err != nil {
+				t.Fatalf("call: %v", err)
+			}
+			assertClaims(t, tr.lastClaims(t), map[string]string{"user_id": "user-1", "product": job.product})
+			parts := parseMultipart(t, cap.contentType, cap.body)
+			if got := partsByName(parts, "selfie_image"); len(got) != 1 {
+				t.Errorf("selfie_image parts = %d, want 1", len(got))
+			}
+		})
+	}
+}
+
+func TestDocumentEnrolledImageRequiresUserID(t *testing.T) {
+	for _, userID := range []*string{nil, String(""), String("  ")} {
+		name := "nil"
+		if userID != nil {
+			name = fmt.Sprintf("%q", *userID)
+		}
+		for _, job := range documentGrantJobs(nil, userID) {
+			t.Run(fmt.Sprintf("%s user_id=%s", job.product, name), func(t *testing.T) {
+				var calls int32
+				c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+					atomic.AddInt32(&calls, 1)
+				})
+				err := job.call(c, WithEnrolledImage())
+				assertValidationError(t, err)
+				if err == nil || !strings.Contains(err.Error(), "user_id is required when use_enrolled_image is true") {
+					t.Errorf("error should say user_id is required: %v", err)
+				}
+				if got := atomic.LoadInt32(&calls); got != 0 {
+					t.Errorf("%d HTTP calls made, want 0", got)
+				}
+			})
+		}
+	}
+}
+
 func TestBiometricKYCWithoutGrantOmitsIt(t *testing.T) {
 	var tr tokenRecorder
 	c := testClient(t, tr.handler(accepted))

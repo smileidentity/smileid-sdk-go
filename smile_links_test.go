@@ -331,6 +331,34 @@ func TestSmileLinksUpdateGoldenRequest(t *testing.T) {
 	assertNoPart(t, parts, "is_disabled")
 }
 
+func TestSmileLinksUpdateRetriedOn503(t *testing.T) {
+	calls := 0
+	c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if r.URL.Path == "/v3/token" {
+			serveToken(w)
+			return
+		}
+		calls++
+		if calls == 1 {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			_, _ = w.Write([]byte(`{"status":"Service Unavailable","message":"try again"}`))
+			return
+		}
+		_, _ = w.Write([]byte(smileLinkBody))
+	})
+	link, err := c.SmileLinks.Update(context.Background(), "ref-1", UpdateSmileLinkParams{IsDisabled: Bool(true)})
+	if err != nil {
+		t.Fatalf("Update: %v", err)
+	}
+	if link.Name != "Onboarding" {
+		t.Errorf("link = %+v", link)
+	}
+	if calls != 2 {
+		t.Errorf("calls = %d, want 2", calls)
+	}
+}
+
 func TestSmileLinksUpdateValidation(t *testing.T) {
 	c := testClient(t, captureHandler(&captured{}, http.StatusOK, smileLinkBody))
 	cases := []struct {
