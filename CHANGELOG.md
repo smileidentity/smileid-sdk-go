@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `usesmileid.WithEnrolledImage()` now also applies to `Documents.Verify`, `Documents.VerifyEnhanced` and `Documents.VerifyResidency`, matching API spec v3.1254.0. The document is compared against the user's enrolled selfie: the `use_enrolled_image` grant and the `UserID` go on the job's token request, `SelfieImage` is not sent, and `LivenessImages` may be omitted or sent to be checked against the enrolled selfie. `UserID` is then required, as for Biometric KYC. These methods ignored the option before, so a call that already passed it now sends the grant.
+- `SmileLinks.Update` (`PUT /v3/smile_links/{refId}`) is now retried on a connection error or a retryable status, like other retryable operations, matching the Python and PHP SDKs. The update sends no emails or webhooks and bills nothing, so a repeat is safe.
+
 ## [13.4.0] - 2026-12-02
 
 ### Added

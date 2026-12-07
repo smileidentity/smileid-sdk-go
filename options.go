@@ -26,10 +26,13 @@ func WithCallbackURL(u string) RequestOption {
 	return func(ro *requestOptions) { ro.callbackURL = &u }
 }
 
-// WithEnrolledImage verifies a biometric KYC job against the enrolled selfie
-// of its UserID, which is then required. The grant is bound into that job's
-// token and the selfie and liveness images may be omitted. Other methods
-// ignore it.
+// WithEnrolledImage verifies a biometric KYC or document verification job
+// (Documents.Verify, VerifyEnhanced and VerifyResidency) against the enrolled
+// selfie of its UserID, which is then required. The grant is bound into that
+// job's token. Biometric KYC may then omit the selfie and liveness images. A
+// document job is compared against the enrolled selfie: its SelfieImage is not
+// sent, and LivenessImages may be omitted or sent to be checked against the
+// enrolled selfie. Other methods ignore it.
 func WithEnrolledImage() RequestOption {
 	return func(ro *requestOptions) { ro.enrolledImage = true }
 }
