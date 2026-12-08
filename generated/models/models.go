@@ -286,9 +286,8 @@ type BasicKYCResult struct {
 // EnhancedKYCResult is the terminal Enhanced KYC result: the 200 body of
 // POST /v3/enhanced_kyc/sync, which is the payload the callback delivers for
 // POST /v3/enhanced_kyc. Status is "clear", "attention", "block" or "error".
-// Reason is nil for a clear outcome. The spec leaves the body open, so Raw
-// keeps every body field, including the ID authority's data that has no
-// typed field here.
+// Reason is nil for a clear outcome. Raw keeps every body field, including
+// any the typed fields here do not cover.
 type EnhancedKYCResult struct {
 	// JobID is the SmileID-Job-ID response header of
 	// POST /v3/enhanced_kyc/sync, or the body's job_id when the header is
@@ -301,6 +300,25 @@ type EnhancedKYCResult struct {
 	Message    string  `json:"message"`
 	Reason     *string `json:"reason"`
 	KYCReceipt *string `json:"kyc_receipt"`
+	// CreatedAt and CompletedAt are when the verification started and
+	// reached its outcome, as the API formats them.
+	CreatedAt   string `json:"created_at"`
+	CompletedAt string `json:"completed_at"`
+	// Product is always "enhanced_kyc".
+	Product string `json:"product"`
+	// PartnerParams echoes the request's partner_params, and is nil when
+	// none were sent.
+	PartnerParams map[string]interface{} `json:"partner_params"`
+	// IDFields is what the ID authority returned, and is nil on block and
+	// error outcomes.
+	IDFields *EnhancedKYCIDFields `json:"id_fields"`
+	// UserProvidedInfo echoes the identity details submitted.
+	UserProvidedInfo *EnhancedKYCUserProvidedInfo `json:"user_provided_info"`
+	// Consent is the ISO 27560 consent record for the verification.
+	Consent map[string]interface{} `json:"consent"`
+	// Antifraud is the fraud risk score and triggered indicator groups, and
+	// is nil on an error outcome or when no risk was scored.
+	Antifraud map[string]interface{} `json:"antifraud"`
 	// ResponseSignature and ResponseTimestamp are the Response-Signature and
 	// Response-Timestamp headers of POST /v3/enhanced_kyc/sync, for checking
 	// with your own webhook verification code. They are not part of the
@@ -327,6 +345,63 @@ func (r *EnhancedKYCResult) UnmarshalJSON(b []byte) error {
 	p.Raw = raw
 	*r = EnhancedKYCResult(p)
 	return nil
+}
+
+// EnhancedKYCUserProvidedInfo is the identity details submitted with an
+// Enhanced KYC request, echoed back. IDNumber is nil when no lookup was
+// recorded.
+type EnhancedKYCUserProvidedInfo struct {
+	GivenNames  *string `json:"given_names"`
+	LastName    *string `json:"last_name"`
+	Email       *string `json:"email"`
+	PhoneNumber *string `json:"phone_number"`
+	IDNumber    *string `json:"id_number"`
+}
+
+// EnhancedKYCAddress is the address of an EnhancedKYCIDFields split into
+// parts. Each part is nil when the authority returns only AddressUnparsed.
+type EnhancedKYCAddress struct {
+	AddressLine1  *string `json:"address_line_1"`
+	AddressLine2  *string `json:"address_line_2"`
+	Locality      *string `json:"locality"`
+	SubAdminArea  *string `json:"sub_admin_area"`
+	MainAdminArea *string `json:"main_admin_area"`
+	PostalCode    *string `json:"postal_code"`
+	Country       *string `json:"country"`
+}
+
+// EnhancedKYCIDFields is what the ID authority returned for the ID. A field
+// is nil when the authority does not return it.
+type EnhancedKYCIDFields struct {
+	FirstName         *string             `json:"first_name"`
+	OtherNames        *string             `json:"other_names"`
+	LastName          *string             `json:"last_name"`
+	FullName          *string             `json:"full_name"`
+	IDNumber          *string             `json:"id_number"`
+	DateOfBirth       *string             `json:"date_of_birth"`
+	Gender            *string             `json:"gender"`
+	IssuanceDate      *string             `json:"issuance_date"`
+	IsDeceased        *bool               `json:"is_deceased"`
+	ExpirationDate    *string             `json:"expiration_date"`
+	PhotoURL          *string             `json:"photo_url"`
+	PhoneNumber       *string             `json:"phone_number"`
+	PhoneNumber2      *string             `json:"phone_number_2"`
+	DocumentLink      *string             `json:"document_link"`
+	AddressUnparsed   *string             `json:"address_unparsed"`
+	SecondaryIDNumber *string             `json:"secondary_id_number"`
+	Nationality       *string             `json:"nationality"`
+	CountryOfBirth    *string             `json:"country_of_birth"`
+	PlaceOfBirth      *string             `json:"place_of_birth"`
+	PlaceOfIssuance   *string             `json:"place_of_issuance"`
+	Occupation        *string             `json:"occupation"`
+	Email             *string             `json:"email"`
+	Title             *string             `json:"title"`
+	DateOfDeath       *string             `json:"date_of_death"`
+	IDStatus          *string             `json:"id_status"`
+	RegionOfOrigin    *string             `json:"region_of_origin"`
+	LocalAreaOfOrigin *string             `json:"local_area_of_origin"`
+	MaritalStatus     *string             `json:"marital_status"`
+	Address           *EnhancedKYCAddress `json:"address"`
 }
 
 // AMLMonitoringNewsMeta is the paging block of an AMLMonitoringNewsResponse.
