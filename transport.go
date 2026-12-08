@@ -66,21 +66,26 @@ func jobUserID(job *operations.Request) (*string, error) {
 
 // mintToken calls POST /v3/token with the documented lowercase headers and
 // the claims of the request it authorizes. Tokens are never shared between
-// requests: a grant authorizes a captureless job for one user and must not
-// reach any other call. The token request is idempotent and unauthenticated,
+// requests: a grant authorizes something for one user (use_enrolled_image: a
+// captureless job; allow_new_enroll: replacing their enrolled selfie) and must
+// not reach any other call. The API takes grants only from the token request
+// and refuses a token with both. The token request is idempotent and unauthenticated,
 // and runs under the job's context so the caller's timeout and cancellation
 // apply to it.
 func (t *transport) mintToken(ctx context.Context, job *operations.Request) (string, error) {
+	grants := tokenGrants(ctx)
+	if len(grants) > 1 {
+		return "", validationErrorf("%s cannot both be true", strings.Join(grants, " and "))
+	}
 	var userID *string
-	if job.Product != "" {
+	if job.Product != "" || len(grants) > 0 {
 		var err error
 		if userID, err = jobUserID(job); err != nil {
 			return "", err
 		}
 	}
-	grant := enrolledImageGranted(ctx)
-	if grant && userID == nil {
-		return "", validationErrorf("user_id is required when use_enrolled_image is true")
+	if len(grants) > 0 && userID == nil {
+		return "", validationErrorf("user_id is required when %s is true", grants[0])
 	}
 
 	var resp struct {
@@ -101,8 +106,8 @@ func (t *transport) mintToken(ctx context.Context, job *operations.Request) (str
 	if job.Product != "" {
 		req.Parts = append(req.Parts, scalarPart("product", job.Product))
 	}
-	if grant {
-		req.Parts = append(req.Parts, scalarPart("use_enrolled_image", "true"))
+	for _, name := range grants {
+		req.Parts = append(req.Parts, scalarPart(name, "true"))
 	}
 	if len(req.Parts) > 0 {
 		req.BodyKind = operations.BodyMultipart

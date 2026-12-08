@@ -68,15 +68,15 @@ func TestEnhancedKYCVerifySyncGoldenRequestAndResult(t *testing.T) {
 	if cap.header.Get("SmileID-Partner-ID") != "" {
 		t.Error("enhanced_kyc/sync must not send SmileID-Partner-ID")
 	}
-	if got := cap.header.Get("User-ID"); got != "user_01h8x9y2z3a4b5c6d7e8f9g0h1" {
-		t.Errorf("User-ID header = %q", got)
+	if got := cap.header.Get("User-ID"); got != "" {
+		t.Errorf("User-ID header = %q, want none: user_id goes in the body", got)
 	}
 	if !strings.HasPrefix(cap.contentType, "multipart/form-data; boundary=") {
 		t.Errorf("Content-Type = %q", cap.contentType)
 	}
 	parts := parseMultipart(t, cap.contentType, cap.body)
-	if len(parts) != 9 {
-		t.Errorf("parts = %d, want 9", len(parts))
+	if len(parts) != 10 {
+		t.Errorf("parts = %d, want 10", len(parts))
 	}
 	assertScalar(t, parts, "country", "NG")
 	assertScalar(t, parts, "id_type", "NIN")
@@ -86,7 +86,7 @@ func TestEnhancedKYCVerifySyncGoldenRequestAndResult(t *testing.T) {
 	assertJSONPart(t, parts, "partner_params", `{"order_id":"ORD-12345"}`)
 	assertJSONPart(t, parts, "metadata", `[{"name":"channel","value":"web"}]`)
 	assertNoPart(t, parts, "callback_url")
-	assertNoPart(t, parts, "user_id")
+	assertScalar(t, parts, "user_id", "user_01h8x9y2z3a4b5c6d7e8f9g0h1")
 	assertBasicKYCCommon(t, &cap, parts)
 
 	if res.JobID != "job_01h8x9y2z3a4b5c6d7e8f9g0h1" {

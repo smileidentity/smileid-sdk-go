@@ -98,11 +98,25 @@ func resolveExplicitCallback(explicit *string, ro *requestOptions) (*string, err
 
 type enrolledImageKey struct{}
 
+type allowNewEnrollKey struct{}
+
 func withEnrolledImageGrant(ctx context.Context) context.Context {
 	return context.WithValue(ctx, enrolledImageKey{}, true)
 }
 
-func enrolledImageGranted(ctx context.Context) bool {
-	granted, _ := ctx.Value(enrolledImageKey{}).(bool)
-	return granted
+func withAllowNewEnrollGrant(ctx context.Context) context.Context {
+	return context.WithValue(ctx, allowNewEnrollKey{}, true)
+}
+
+// tokenGrants lists the grants the call asks to bind into its token, in the
+// order the token request sends them.
+func tokenGrants(ctx context.Context) []string {
+	var grants []string
+	if granted, _ := ctx.Value(enrolledImageKey{}).(bool); granted {
+		grants = append(grants, "use_enrolled_image")
+	}
+	if granted, _ := ctx.Value(allowNewEnrollKey{}).(bool); granted {
+		grants = append(grants, "allow_new_enroll")
+	}
+	return grants
 }

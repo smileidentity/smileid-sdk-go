@@ -7,8 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `JobStatus.CreatedAt`, from the `created_at` field that `GET /v3/status/{jobId}` always returns: when the API generated the status response.
+- `IDStatusParams.SandboxStatus`, an optional `sandbox_status` query parameter for `Services.IDStatus`, for sandbox only. It fakes the provider's state: `online` (the default), `interruption`, `offline` or `no_data` (a 400 no-data error). Production ignores it but still rejects a value not on that list.
+
 ### Changed
 
+- `UserID` is sent in the request body instead of the legacy `User-ID` header on `EnhancedKYC.Verify`, `EnhancedKYC.VerifySync`, `Documents.Verify`, `Documents.VerifyEnhanced`, `Documents.VerifyResidency`, `BiometricKYC.Verify` and `Biometric.Enroll`. The token still carries the same `user_id`. Method signatures are unchanged.
+- `Documents.Verify`, `Documents.VerifyEnhanced`, `Documents.VerifyResidency` and `BiometricKYC.Verify` no longer send the `SmileID-Partner-ID` header. The API ignored it there, because the token names the partner. The token request still sends it.
+- `AllowNewEnroll: true` on `Biometric.Enroll` and `Biometric.Compare` now takes effect: a passing job replaces the enrolled user's selfie. Until now the SDK sent it in the job body, where the API discards it, so check any call that passes it before you upgrade. It is a token grant, so the SDK now sends it on the `POST /v3/token` request, as it does `use_enrolled_image`. It needs `UserID`, which the SDK binds into the same token, and returns a `*ValidationError` before any request without one. `AllowNewEnroll` of `false` or nil sends nothing. A token request with both `allow_new_enroll` and `use_enrolled_image` is refused with a `*ValidationError`.
 - `usesmileid.WithEnrolledImage()` now also applies to `Documents.Verify`, `Documents.VerifyEnhanced` and `Documents.VerifyResidency`, matching API spec v3.1254.0. The document is compared against the user's enrolled selfie: the `use_enrolled_image` grant and the `UserID` go on the job's token request, `SelfieImage` is not sent, and `LivenessImages` may be omitted or sent to be checked against the enrolled selfie. `UserID` is then required, as for Biometric KYC. These methods ignored the option before, so a call that already passed it now sends the grant.
 - `SmileLinks.Update` (`PUT /v3/smile_links/{refId}`) is now retried on a connection error or a retryable status, like other retryable operations, matching the Python and PHP SDKs. The update sends no emails or webhooks and bills nothing, so a repeat is safe.
 
