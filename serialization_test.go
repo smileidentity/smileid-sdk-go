@@ -49,9 +49,9 @@ func TestEnhancedKYCGoldenRequest(t *testing.T) {
 	if cap.header.Get("SmileID-Partner-ID") != "" {
 		t.Error("enhanced_kyc must not send SmileID-Partner-ID")
 	}
-	// user_id routed to the User-ID header.
-	if got := cap.header.Get("User-ID"); got != "user_01h8x9y2z3a4b5c6d7e8f9g0h1" {
-		t.Errorf("User-ID header = %q", got)
+	// user_id is a body field, not the User-ID header.
+	if got := cap.header.Get("User-ID"); got != "" {
+		t.Errorf("User-ID header = %q, want none", got)
 	}
 
 	parts := parseMultipart(t, cap.contentType, cap.body)
@@ -102,12 +102,13 @@ func TestDocumentVerificationMultipart(t *testing.T) {
 		t.Fatalf("Verify: %v", err)
 	}
 
-	// Partner-ID header required for document verification.
-	if cap.header.Get("SmileID-Partner-ID") != "1234" {
-		t.Errorf("SmileID-Partner-ID = %q", cap.header.Get("SmileID-Partner-ID"))
+	// The token names the partner, so no Partner-ID or User-ID header is sent.
+	if cap.header.Get("SmileID-Partner-ID") != "" || cap.header.Get("User-ID") != "" {
+		t.Errorf("SmileID-Partner-ID = %q, User-ID = %q, want none", cap.header.Get("SmileID-Partner-ID"), cap.header.Get("User-ID"))
 	}
 
 	parts := parseMultipart(t, cap.contentType, cap.body)
+	assertScalar(t, parts, "user_id", "user_x")
 
 	// liveness_images must be repeated parts, never CSV or indexed.
 	liveness := partsByName(parts, "liveness_images")

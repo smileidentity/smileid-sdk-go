@@ -142,7 +142,7 @@ func buildEnhancedKYCParts(r *Request, p models.EnhancedKYCParams) {
 	}
 	addOptionalCommon(r, p.PartnerParams, p.Metadata)
 	if p.UserID != nil {
-		r.UserIDHeader = p.UserID
+		r.scalar("user_id", *p.UserID)
 	}
 }
 
@@ -187,21 +187,21 @@ func BasicKYCSync(ctx context.Context, d Doer, p models.BasicKYCParams, out *mod
 
 // DocumentVerification builds and sends POST /v3/document_verification.
 func DocumentVerification(ctx context.Context, d Doer, p models.DocumentVerificationParams, out *models.AcceptedResponse) error {
-	r := &Request{Method: "POST", Path: "/v3/document_verification", Authenticated: true, Product: "document_verification", NeedsPartnerIDHeader: true, BodyKind: BodyMultipart}
+	r := &Request{Method: "POST", Path: "/v3/document_verification", Authenticated: true, Product: "document_verification", BodyKind: BodyMultipart}
 	buildDocParts(r, p)
 	return d.Do(ctx, r, out)
 }
 
 // EnhancedDocumentVerification builds and sends POST /v3/enhanced_document_verification.
 func EnhancedDocumentVerification(ctx context.Context, d Doer, p models.DocumentVerificationParams, out *models.AcceptedResponse) error {
-	r := &Request{Method: "POST", Path: "/v3/enhanced_document_verification", Authenticated: true, Product: "enhanced_document_verification", NeedsPartnerIDHeader: true, BodyKind: BodyMultipart}
+	r := &Request{Method: "POST", Path: "/v3/enhanced_document_verification", Authenticated: true, Product: "enhanced_document_verification", BodyKind: BodyMultipart}
 	buildDocParts(r, p)
 	return d.Do(ctx, r, out)
 }
 
 // ResidencyDocumentVerification builds and sends POST /v3/residency_document_verification.
 func ResidencyDocumentVerification(ctx context.Context, d Doer, p models.ResidencyDocumentVerificationParams, out *models.AcceptedResponse) error {
-	r := &Request{Method: "POST", Path: "/v3/residency_document_verification", Authenticated: true, Product: "residency_document_verification", NeedsPartnerIDHeader: true, BodyKind: BodyMultipart}
+	r := &Request{Method: "POST", Path: "/v3/residency_document_verification", Authenticated: true, Product: "residency_document_verification", BodyKind: BodyMultipart}
 	buildDocParts(r, models.DocumentVerificationParams{
 		SelfieImage: p.SelfieImage, LivenessImages: p.LivenessImages, Document: p.Document,
 		DocumentBack: p.DocumentBack, Consent: p.Consent, Country: p.Country, IDType: &p.IDType,
@@ -230,13 +230,13 @@ func buildDocParts(r *Request, p models.DocumentVerificationParams) {
 	}
 	addOptionalCommon(r, p.PartnerParams, p.Metadata)
 	if p.UserID != nil {
-		r.UserIDHeader = p.UserID
+		r.scalar("user_id", *p.UserID)
 	}
 }
 
 // BiometricKYC builds and sends POST /v3/biometric_kyc.
 func BiometricKYC(ctx context.Context, d Doer, p models.BiometricKYCParams, out *models.AcceptedResponse) error {
-	r := &Request{Method: "POST", Path: "/v3/biometric_kyc", Authenticated: true, Product: "biometric_kyc", NeedsPartnerIDHeader: true, BodyKind: BodyMultipart}
+	r := &Request{Method: "POST", Path: "/v3/biometric_kyc", Authenticated: true, Product: "biometric_kyc", BodyKind: BodyMultipart}
 	r.scalar("country", p.Country)
 	r.scalar("id_type", p.IDType)
 	r.scalar("id_number", p.IDNumber)
@@ -256,7 +256,7 @@ func BiometricKYC(ctx context.Context, d Doer, p models.BiometricKYCParams, out 
 	}
 	addOptionalCommon(r, p.PartnerParams, p.Metadata)
 	if p.UserID != nil {
-		r.UserIDHeader = p.UserID
+		r.scalar("user_id", *p.UserID)
 	}
 	return d.Do(ctx, r, out)
 }
@@ -268,9 +268,6 @@ func Registration(ctx context.Context, d Doer, p models.RegistrationParams, out 
 	r.binaryArray("liveness_images", p.LivenessImages)
 	r.jsonPart("user_details", p.UserDetails)
 	r.jsonPart("consent", p.Consent)
-	if p.AllowNewEnroll != nil {
-		r.scalar("allow_new_enroll", boolStr(*p.AllowNewEnroll))
-	}
 	if p.CallbackURL != nil {
 		r.scalar("callback_url", *p.CallbackURL)
 	}
@@ -279,7 +276,7 @@ func Registration(ctx context.Context, d Doer, p models.RegistrationParams, out 
 	}
 	addOptionalCommon(r, p.PartnerParams, p.Metadata)
 	if p.UserID != nil {
-		r.UserIDHeader = p.UserID
+		r.scalar("user_id", *p.UserID)
 	}
 	return d.Do(ctx, r, out)
 }
@@ -313,9 +310,6 @@ func Compare(ctx context.Context, d Doer, p models.CompareParams, out *models.Ac
 	r.jsonPart("consent", p.Consent)
 	if len(p.LivenessImages) > 0 {
 		r.binaryArray("liveness_images", p.LivenessImages)
-	}
-	if p.AllowNewEnroll != nil {
-		r.scalar("allow_new_enroll", boolStr(*p.AllowNewEnroll))
 	}
 	if p.UserID != nil {
 		r.scalar("user_id", *p.UserID)
@@ -416,6 +410,9 @@ func IDStatus(ctx context.Context, d Doer, p models.IDStatusParams, out *models.
 	r := &Request{Method: "GET", Path: "/v3/services/id_status", Authenticated: true, Idempotent: true, Query: url.Values{}}
 	r.Query.Set("country", p.Country)
 	r.Query.Set("id_type", p.IDType)
+	if p.SandboxStatus != nil {
+		r.Query.Set("sandbox_status", *p.SandboxStatus)
+	}
 	return d.Do(ctx, r, out)
 }
 
