@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [13.6.0] - 2026-12-09
+
 ### Added
 
 - `EnhancedKYCResult` now has typed fields for the rest of the result body, matching API spec v3.1271.0: `CreatedAt`, `CompletedAt`, `Product`, `PartnerParams`, `IDFields` (`EnhancedKYCIDFields`), `UserProvidedInfo`, `Consent` and `Antifraud`. `Raw` still holds the whole body.
