@@ -1,5 +1,5 @@
 {
-  "spec_tag": "v3.1254.0",
+  "spec_tag": "v3.1271.0",
   "operations": {
     "createSmileLink": {
       "method": "Client.SmileLinks.Create",
