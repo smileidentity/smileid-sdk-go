@@ -8,6 +8,7 @@ type (
 	Consent       = models.Consent
 	UserDetails   = models.UserDetails
 	MetadataEntry = models.MetadataEntry
+	DeviceDetail  = models.DeviceDetail
 	BinaryInput   = models.BinaryInput
 
 	AcceptedResponse           = models.AcceptedResponse

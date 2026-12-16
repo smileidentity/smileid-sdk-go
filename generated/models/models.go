@@ -34,6 +34,15 @@ type MetadataEntry struct {
 	Value string `json:"value"`
 }
 
+// DeviceDetail is a single entry in the optional device_details array. Smile
+// ID reads only the entry named "ip", the IP address of the end user's device
+// as your server saw it. Send it on its own, with no port, range or list.
+// Send either device_details or metadata, not both.
+type DeviceDetail struct {
+	Name  string `json:"name"`
+	Value string `json:"value"`
+}
+
 // AcceptedResponse is returned by the entry endpoints on HTTP 202.
 type AcceptedResponse struct {
 	Status    string `json:"status"`
@@ -319,6 +328,9 @@ type EnhancedKYCResult struct {
 	// Antifraud is the fraud risk score and triggered indicator groups, and
 	// is nil on an error outcome or when no risk was scored.
 	Antifraud map[string]interface{} `json:"antifraud"`
+	// DeviceSignals are the device, fingerprint, location and network signals
+	// recorded with the request, and are nil on an errored job.
+	DeviceSignals map[string]interface{} `json:"device_signals"`
 	// ResponseSignature and ResponseTimestamp are the Response-Signature and
 	// Response-Timestamp headers of POST /v3/enhanced_kyc/sync, for checking
 	// with your own webhook verification code. They are not part of the

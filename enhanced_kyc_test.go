@@ -38,6 +38,7 @@ const enhancedKYCFullBody = `{
       "main_admin_area": null, "postal_code": "100001", "country": "NG"}},
   "user_provided_info": {"given_names": "John", "last_name": "Doe", "email": null, "phone_number": "+2348012345678", "id_number": "00000000000"},
   "consent": {"consent_given": true}, "antifraud": {"risk_score": 3},
+  "device_signals": {"device_details": {"ip": "102.89.1.10", "ip_information": null}},
   "kyc_receipt": "https://portal.usesmileid.com/receipt"
 }`
 
@@ -54,6 +55,10 @@ func TestEnhancedKYCResultTypedFields(t *testing.T) {
 	}
 	if res.PartnerParams["order_id"] != "ORD-1" || res.Consent["consent_given"] != true || res.Antifraud["risk_score"] != float64(3) {
 		t.Errorf("maps = %v %v %v", res.PartnerParams, res.Consent, res.Antifraud)
+	}
+	dd, _ := res.DeviceSignals["device_details"].(map[string]interface{})
+	if dd["ip"] != "102.89.1.10" {
+		t.Errorf("device_signals = %v", res.DeviceSignals)
 	}
 	f := res.IDFields
 	if f == nil || *f.FullName != "John Kola Doe" || *f.IsDeceased || f.IssuanceDate != nil || *f.Title != "Mr" {
@@ -97,7 +102,7 @@ func TestEnhancedKYCVerifySyncGoldenRequestAndResult(t *testing.T) {
 	p.BankCode = String("058")
 	p.Operator = String("MTN")
 	p.PartnerParams = map[string]string{"order_id": "ORD-12345"}
-	p.Metadata = []MetadataEntry{{Name: "channel", Value: "web"}}
+	p.DeviceDetails = []DeviceDetail{{Name: "ip", Value: "102.89.1.10"}}
 	res, err := c.EnhancedKYC.VerifySync(context.Background(), p)
 	if err != nil {
 		t.Fatalf("VerifySync: %v", err)
@@ -131,7 +136,8 @@ func TestEnhancedKYCVerifySyncGoldenRequestAndResult(t *testing.T) {
 	assertScalar(t, parts, "bank_code", "058")
 	assertScalar(t, parts, "operator", "MTN")
 	assertJSONPart(t, parts, "partner_params", `{"order_id":"ORD-12345"}`)
-	assertJSONPart(t, parts, "metadata", `[{"name":"channel","value":"web"}]`)
+	assertJSONPart(t, parts, "device_details", `[{"name":"ip","value":"102.89.1.10"}]`)
+	assertNoPart(t, parts, "metadata")
 	assertNoPart(t, parts, "callback_url")
 	assertNoPart(t, parts, "user_id")
 	assertBasicKYCCommon(t, &cap, parts)

@@ -12,6 +12,7 @@ type EnhancedKYCParams struct {
 	Operator      *string
 	PartnerParams map[string]string
 	Metadata      []MetadataEntry
+	DeviceDetails []DeviceDetail
 	UserID        *string // routed to the User-ID header
 }
 
@@ -31,6 +32,7 @@ type BasicKYCParams struct {
 	Operator      *string
 	PartnerParams map[string]string
 	Metadata      []MetadataEntry
+	DeviceDetails []DeviceDetail
 }
 
 // DocumentVerificationParams holds the request fields for document
@@ -48,6 +50,7 @@ type DocumentVerificationParams struct {
 	CallbackURL    *string
 	PartnerParams  map[string]string
 	Metadata       []MetadataEntry
+	DeviceDetails  []DeviceDetail
 	UserID         *string // routed to the User-ID header
 }
 
@@ -67,6 +70,7 @@ type ResidencyDocumentVerificationParams struct {
 	CallbackURL    *string
 	PartnerParams  map[string]string
 	Metadata       []MetadataEntry
+	DeviceDetails  []DeviceDetail
 	UserID         *string // routed to the User-ID header
 }
 
@@ -85,6 +89,7 @@ type BiometricKYCParams struct {
 	SandboxResult  *float64
 	PartnerParams  map[string]string
 	Metadata       []MetadataEntry
+	DeviceDetails  []DeviceDetail
 	UserID         *string // routed to the User-ID header
 }
 
@@ -99,6 +104,7 @@ type RegistrationParams struct {
 	SandboxResult  *float64
 	PartnerParams  map[string]string
 	Metadata       []MetadataEntry
+	DeviceDetails  []DeviceDetail
 	UserID         *string // routed to the User-ID header
 }
 
@@ -114,6 +120,7 @@ type AuthenticationParams struct {
 	SandboxResult  *float64
 	PartnerParams  map[string]string
 	Metadata       []MetadataEntry
+	DeviceDetails  []DeviceDetail
 }
 
 // CompareParams holds the request fields for the smart selfie compare
@@ -131,6 +138,7 @@ type CompareParams struct {
 	SandboxResult       *float64
 	PartnerParams       map[string]string
 	Metadata            []MetadataEntry
+	DeviceDetails       []DeviceDetail
 }
 
 // ReplayParams holds the optional fields for a callback replay.
@@ -209,6 +217,7 @@ type OneTimeAMLParams struct {
 	CallbackURL        *string
 	PartnerParams      map[string]string
 	Metadata           []MetadataEntry
+	DeviceDetails      []DeviceDetail
 }
 
 // OneTimeAMLSyncParams holds the request fields for the synchronous One-Time
@@ -237,6 +246,7 @@ type AMLMonitoringParams struct {
 	CallbackURL        *string
 	PartnerParams      map[string]string
 	Metadata           []MetadataEntry
+	DeviceDetails      []DeviceDetail
 }
 
 // AMLMonitoringNewsParams holds the query fields for
@@ -264,6 +274,7 @@ type PhoneVerificationParams struct {
 	CallbackURL   *string
 	PartnerParams map[string]string
 	Metadata      []MetadataEntry
+	DeviceDetails []DeviceDetail
 }
 
 // AddressVerificationParams holds the request fields for address verification
@@ -284,6 +295,7 @@ type AddressVerificationParams struct {
 	CallbackURL     *string
 	PartnerParams   map[string]string
 	Metadata        []MetadataEntry
+	DeviceDetails   []DeviceDetail
 }
 
 // CreateSmileLinkParams holds the request fields for creating a Smile Link

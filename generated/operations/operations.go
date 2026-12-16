@@ -92,12 +92,15 @@ func boolStr(b bool) string { return strconv.FormatBool(b) }
 
 func floatStr(f float64) string { return strconv.FormatFloat(f, 'f', -1, 64) }
 
-func addOptionalCommon(r *Request, partnerParams map[string]string, metadata []models.MetadataEntry) {
+func addOptionalCommon(r *Request, partnerParams map[string]string, metadata []models.MetadataEntry, deviceDetails []models.DeviceDetail) {
 	if partnerParams != nil {
 		r.jsonPart("partner_params", partnerParams)
 	}
 	if len(metadata) > 0 {
 		r.jsonPart("metadata", metadata)
+	}
+	if len(deviceDetails) > 0 {
+		r.jsonPart("device_details", deviceDetails)
 	}
 }
 
@@ -140,7 +143,7 @@ func buildEnhancedKYCParts(r *Request, p models.EnhancedKYCParams) {
 	if p.Operator != nil {
 		r.scalar("operator", *p.Operator)
 	}
-	addOptionalCommon(r, p.PartnerParams, p.Metadata)
+	addOptionalCommon(r, p.PartnerParams, p.Metadata, p.DeviceDetails)
 	if p.UserID != nil {
 		r.UserIDHeader = p.UserID
 	}
@@ -161,7 +164,7 @@ func buildBasicKYCParts(r *Request, p models.BasicKYCParams) {
 	if p.Operator != nil {
 		r.scalar("operator", *p.Operator)
 	}
-	addOptionalCommon(r, p.PartnerParams, p.Metadata)
+	addOptionalCommon(r, p.PartnerParams, p.Metadata, p.DeviceDetails)
 }
 
 // BasicKYC builds and sends POST /v3/basic_kyc.
@@ -206,7 +209,7 @@ func ResidencyDocumentVerification(ctx context.Context, d Doer, p models.Residen
 		SelfieImage: p.SelfieImage, LivenessImages: p.LivenessImages, Document: p.Document,
 		DocumentBack: p.DocumentBack, Consent: p.Consent, Country: p.Country, IDType: &p.IDType,
 		UserDetails: p.UserDetails, CallbackURL: p.CallbackURL, PartnerParams: p.PartnerParams,
-		Metadata: p.Metadata, UserID: p.UserID,
+		Metadata: p.Metadata, DeviceDetails: p.DeviceDetails, UserID: p.UserID,
 	})
 	r.binary("visa", p.Visa)
 	return d.Do(ctx, r, out)
@@ -228,7 +231,7 @@ func buildDocParts(r *Request, p models.DocumentVerificationParams) {
 	if p.CallbackURL != nil {
 		r.scalar("callback_url", *p.CallbackURL)
 	}
-	addOptionalCommon(r, p.PartnerParams, p.Metadata)
+	addOptionalCommon(r, p.PartnerParams, p.Metadata, p.DeviceDetails)
 	if p.UserID != nil {
 		r.UserIDHeader = p.UserID
 	}
@@ -254,7 +257,7 @@ func BiometricKYC(ctx context.Context, d Doer, p models.BiometricKYCParams, out 
 	if p.SandboxResult != nil {
 		r.scalar("sandbox_result", floatStr(*p.SandboxResult))
 	}
-	addOptionalCommon(r, p.PartnerParams, p.Metadata)
+	addOptionalCommon(r, p.PartnerParams, p.Metadata, p.DeviceDetails)
 	if p.UserID != nil {
 		r.UserIDHeader = p.UserID
 	}
@@ -277,7 +280,7 @@ func Registration(ctx context.Context, d Doer, p models.RegistrationParams, out 
 	if p.SandboxResult != nil {
 		r.scalar("sandbox_result", floatStr(*p.SandboxResult))
 	}
-	addOptionalCommon(r, p.PartnerParams, p.Metadata)
+	addOptionalCommon(r, p.PartnerParams, p.Metadata, p.DeviceDetails)
 	if p.UserID != nil {
 		r.UserIDHeader = p.UserID
 	}
@@ -299,7 +302,7 @@ func Authentication(ctx context.Context, d Doer, p models.AuthenticationParams, 
 	if p.SandboxResult != nil {
 		r.scalar("sandbox_result", floatStr(*p.SandboxResult))
 	}
-	addOptionalCommon(r, p.PartnerParams, p.Metadata)
+	addOptionalCommon(r, p.PartnerParams, p.Metadata, p.DeviceDetails)
 	return d.Do(ctx, r, out)
 }
 
@@ -326,7 +329,7 @@ func Compare(ctx context.Context, d Doer, p models.CompareParams, out *models.Ac
 	if p.SandboxResult != nil {
 		r.scalar("sandbox_result", floatStr(*p.SandboxResult))
 	}
-	addOptionalCommon(r, p.PartnerParams, p.Metadata)
+	addOptionalCommon(r, p.PartnerParams, p.Metadata, p.DeviceDetails)
 	return d.Do(ctx, r, out)
 }
 
@@ -452,7 +455,7 @@ func buildAMLParts(r *Request, p models.OneTimeAMLParams) {
 	if p.CallbackURL != nil {
 		r.scalar("callback_url", *p.CallbackURL)
 	}
-	addOptionalCommon(r, p.PartnerParams, p.Metadata)
+	addOptionalCommon(r, p.PartnerParams, p.Metadata, p.DeviceDetails)
 }
 
 // OneTimeAML builds and sends POST /v3/aml. The user_id is a body field.
@@ -507,7 +510,7 @@ func AMLMonitoring(ctx context.Context, d Doer, p models.AMLMonitoringParams, ou
 	if p.CallbackURL != nil {
 		r.scalar("callback_url", *p.CallbackURL)
 	}
-	addOptionalCommon(r, p.PartnerParams, p.Metadata)
+	addOptionalCommon(r, p.PartnerParams, p.Metadata, p.DeviceDetails)
 	return d.Do(ctx, r, out)
 }
 
@@ -550,7 +553,7 @@ func PhoneVerification(ctx context.Context, d Doer, p models.PhoneVerificationPa
 	if p.CallbackURL != nil {
 		r.scalar("callback_url", *p.CallbackURL)
 	}
-	addOptionalCommon(r, p.PartnerParams, p.Metadata)
+	addOptionalCommon(r, p.PartnerParams, p.Metadata, p.DeviceDetails)
 	return d.Do(ctx, r, out)
 }
 
@@ -579,7 +582,7 @@ func AddressVerification(ctx context.Context, d Doer, p models.AddressVerificati
 	if p.CallbackURL != nil {
 		r.scalar("callback_url", *p.CallbackURL)
 	}
-	addOptionalCommon(r, p.PartnerParams, p.Metadata)
+	addOptionalCommon(r, p.PartnerParams, p.Metadata, p.DeviceDetails)
 	return d.Do(ctx, r, out)
 }
 

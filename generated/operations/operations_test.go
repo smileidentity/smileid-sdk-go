@@ -857,3 +857,99 @@ func TestUpdateSmileLink(t *testing.T) {
 		check(t, rec, err, out, want)
 	})
 }
+
+// TestDeviceDetails checks that every operation that takes device_details
+// sends it as one JSON part, and that an empty list sends nothing.
+func TestDeviceDetails(t *testing.T) {
+	dd := []models.DeviceDetail{{Name: "ip", Value: "102.89.1.10"}}
+	const want = `device_details json=[{"name":"ip","value":"102.89.1.10"}]`
+	accepted := &models.AcceptedResponse{}
+	doc := models.DocumentVerificationParams{DeviceDetails: dd}
+	aml := models.OneTimeAMLParams{DeviceDetails: dd}
+	cases := map[string]func(d Doer) error{
+		"/v3/enhanced_kyc": func(d Doer) error { return EnhancedKYC(ctx, d, models.EnhancedKYCParams{DeviceDetails: dd}, accepted) },
+		"/v3/enhanced_kyc/sync": func(d Doer) error {
+			return EnhancedKYCSync(ctx, d, models.EnhancedKYCParams{DeviceDetails: dd}, &models.EnhancedKYCResult{})
+		},
+		"/v3/basic_kyc": func(d Doer) error { return BasicKYC(ctx, d, models.BasicKYCParams{DeviceDetails: dd}, accepted) },
+		"/v3/basic_kyc/sync": func(d Doer) error {
+			return BasicKYCSync(ctx, d, models.BasicKYCParams{DeviceDetails: dd}, &models.BasicKYCResult{})
+		},
+		"/v3/document_verification": func(d Doer) error {
+			return DocumentVerification(ctx, d, doc, accepted)
+		},
+		"/v3/enhanced_document_verification": func(d Doer) error {
+			return EnhancedDocumentVerification(ctx, d, doc, accepted)
+		},
+		"/v3/residency_document_verification": func(d Doer) error {
+			return ResidencyDocumentVerification(ctx, d, models.ResidencyDocumentVerificationParams{DeviceDetails: dd}, accepted)
+		},
+		"/v3/biometric_kyc": func(d Doer) error {
+			return BiometricKYC(ctx, d, models.BiometricKYCParams{DeviceDetails: dd}, accepted)
+		},
+		"/v3/registration": func(d Doer) error {
+			return Registration(ctx, d, models.RegistrationParams{DeviceDetails: dd}, accepted)
+		},
+		"/v3/authentication": func(d Doer) error {
+			return Authentication(ctx, d, models.AuthenticationParams{DeviceDetails: dd}, accepted)
+		},
+		"/v3/compare": func(d Doer) error { return Compare(ctx, d, models.CompareParams{DeviceDetails: dd}, accepted) },
+		"/v3/aml":     func(d Doer) error { return OneTimeAML(ctx, d, aml, accepted) },
+		"/v3/aml/sync": func(d Doer) error {
+			return OneTimeAMLSync(ctx, d, models.OneTimeAMLSyncParams{OneTimeAMLParams: aml}, &models.OneTimeAMLResult{})
+		},
+		"/v3/aml/monitoring": func(d Doer) error {
+			return AMLMonitoring(ctx, d, models.AMLMonitoringParams{DeviceDetails: dd}, accepted)
+		},
+		"/v3/phone": func(d Doer) error {
+			return PhoneVerification(ctx, d, models.PhoneVerificationParams{DeviceDetails: dd}, accepted)
+		},
+		"/v3/address": func(d Doer) error {
+			return AddressVerification(ctx, d, models.AddressVerificationParams{DeviceDetails: dd}, accepted)
+		},
+	}
+	for path, call := range cases {
+		rec := &recorder{}
+		if err := call(rec); err != nil {
+			t.Fatalf("%s: %v", path, err)
+		}
+		if rec.req.Path != path {
+			t.Errorf("path = %q, want %q", rec.req.Path, path)
+		}
+		got := describe2(t, rec.req)
+		n := 0
+		for _, part := range got {
+			if part == want {
+				n++
+			}
+		}
+		if n != 1 {
+			t.Errorf("%s: parts = %v, want one %s", path, got, want)
+		}
+	}
+	rec := &recorder{}
+	if err := BasicKYC(ctx, rec, models.BasicKYCParams{DeviceDetails: []models.DeviceDetail{}}, accepted); err != nil {
+		t.Fatal(err)
+	}
+	for _, part := range describe2(t, rec.req) {
+		if strings.HasPrefix(part, "device_details") {
+			t.Errorf("empty device_details was sent: %s", part)
+		}
+	}
+}
+
+func describe2(t *testing.T, r *Request) []string {
+	t.Helper()
+	var out []string
+	for _, p := range r.Parts {
+		if p.Kind != PartJSON {
+			continue
+		}
+		b, err := json.Marshal(p.JSON)
+		if err != nil {
+			t.Fatalf("marshal %s: %v", p.Name, err)
+		}
+		out = append(out, p.Name+" json="+string(b))
+	}
+	return out
+}
