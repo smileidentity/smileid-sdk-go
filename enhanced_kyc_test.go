@@ -21,6 +21,53 @@ const enhancedKYCSyncBody = `{
   "partner_params": {"order_id": "ORD-12345"}
 }`
 
+// enhancedKYCFullBody is a clear 200 body with every typed field set.
+const enhancedKYCFullBody = `{
+  "job_id": "job_full_01", "user_id": "user_full_01",
+  "status": "clear", "reason": null, "message": "Verified",
+  "created_at": "2026-03-10T12:00:00.000Z", "completed_at": "2026-03-10T12:00:04.000Z",
+  "product": "enhanced_kyc", "partner_params": {"order_id": "ORD-1"},
+  "id_fields": {"first_name": "John", "other_names": "Kola", "last_name": "Doe", "full_name": "John Kola Doe",
+    "id_number": "00000000000", "date_of_birth": "1990-01-01", "gender": "M", "issuance_date": null,
+    "is_deceased": false, "expiration_date": null, "photo_url": null, "phone_number": "+2348012345678",
+    "phone_number_2": null, "document_link": null, "address_unparsed": "1 Main St", "secondary_id_number": null,
+    "nationality": null, "country_of_birth": null, "place_of_birth": null, "place_of_issuance": null,
+    "occupation": null, "email": null, "title": "Mr", "date_of_death": null, "id_status": null,
+    "region_of_origin": null, "local_area_of_origin": null, "marital_status": null,
+    "address": {"address_line_1": "1 Main St", "address_line_2": null, "locality": "Lagos", "sub_admin_area": null,
+      "main_admin_area": null, "postal_code": "100001", "country": "NG"}},
+  "user_provided_info": {"given_names": "John", "last_name": "Doe", "email": null, "phone_number": "+2348012345678", "id_number": "00000000000"},
+  "consent": {"consent_given": true}, "antifraud": {"risk_score": 3},
+  "kyc_receipt": "https://portal.usesmileid.com/receipt"
+}`
+
+// TestEnhancedKYCResultTypedFields checks the typed fields of the full body.
+func TestEnhancedKYCResultTypedFields(t *testing.T) {
+	var cap captured
+	c := testClient(t, captureHandler(&cap, http.StatusOK, enhancedKYCFullBody))
+	res, err := c.EnhancedKYC.VerifySync(context.Background(), enhancedKYCSyncParams())
+	if err != nil {
+		t.Fatalf("VerifySync: %v", err)
+	}
+	if res.Product != "enhanced_kyc" || res.CreatedAt != "2026-03-10T12:00:00.000Z" || res.CompletedAt != "2026-03-10T12:00:04.000Z" {
+		t.Errorf("product/timestamps = %q %q %q", res.Product, res.CreatedAt, res.CompletedAt)
+	}
+	if res.PartnerParams["order_id"] != "ORD-1" || res.Consent["consent_given"] != true || res.Antifraud["risk_score"] != float64(3) {
+		t.Errorf("maps = %v %v %v", res.PartnerParams, res.Consent, res.Antifraud)
+	}
+	f := res.IDFields
+	if f == nil || *f.FullName != "John Kola Doe" || *f.IsDeceased || f.IssuanceDate != nil || *f.Title != "Mr" {
+		t.Fatalf("id_fields = %+v", f)
+	}
+	if a := f.Address; a == nil || *a.Locality != "Lagos" || *a.Country != "NG" || a.AddressLine2 != nil {
+		t.Errorf("address = %+v", a)
+	}
+	u := res.UserProvidedInfo
+	if u == nil || *u.GivenNames != "John" || u.Email != nil || *u.IDNumber != "00000000000" {
+		t.Errorf("user_provided_info = %+v", u)
+	}
+}
+
 // enhancedKYCSyncClearBody is the 200 body for the Clearwater persona.
 const enhancedKYCSyncClearBody = `{"job_id":"job_clear_01","user_id":"user_clear_01","status":"clear","reason":null,"message":"Verification successful","kyc_receipt":null}`
 
