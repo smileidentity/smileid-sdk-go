@@ -247,6 +247,15 @@ func withGrant(ctx context.Context, ro *requestOptions) context.Context {
 	return ctx
 }
 
+// withAllowNewEnroll binds the allow_new_enroll grant into the job's token when
+// the caller set it to true. False and nil send nothing.
+func withAllowNewEnroll(ctx context.Context, allow *bool) context.Context {
+	if allow != nil && *allow {
+		return withAllowNewEnrollGrant(ctx)
+	}
+	return ctx
+}
+
 // BiometricKYCResource covers biometric KYC verification.
 type BiometricKYCResource struct{ c *Client }
 
@@ -276,10 +285,15 @@ func (r *BiometricKYCResource) Verify(ctx context.Context, params BiometricKYCPa
 // BiometricResource covers enrollment, authentication and compare.
 type BiometricResource struct{ c *Client }
 
-// Enroll submits a biometric enrollment (POST /v3/registration).
+// Enroll submits a biometric enrollment (POST /v3/registration). With
+// AllowNewEnroll true, a passing job replaces the enrolled user's selfie. That
+// needs UserID, and the grant is sent on the token request, not in the job.
 func (r *BiometricResource) Enroll(ctx context.Context, params RegistrationParams, opts ...RequestOption) (*AcceptedResponse, error) {
 	ro := resolveOptions(opts)
 	if err := validateUserDetails(params.UserDetails); err != nil {
+		return nil, err
+	}
+	if err := validateAllowNewEnroll(params.AllowNewEnroll, params.UserID); err != nil {
 		return nil, err
 	}
 	cb, err := r.c.resolveCallback(params.CallbackURL, ro)
@@ -290,6 +304,7 @@ func (r *BiometricResource) Enroll(ctx context.Context, params RegistrationParam
 
 	ctx, cancel := r.c.withTimeout(ctx, ro)
 	defer cancel()
+	ctx = withAllowNewEnroll(ctx, params.AllowNewEnroll)
 
 	var out AcceptedResponse
 	if err := operations.Registration(ctx, r.c.transport, params, &out); err != nil {
@@ -320,10 +335,14 @@ func (r *BiometricResource) Authenticate(ctx context.Context, params Authenticat
 	return &out, nil
 }
 
-// Compare submits a smart selfie compare (POST /v3/compare).
+// Compare submits a smart selfie compare (POST /v3/compare). AllowNewEnroll
+// works as for Enroll.
 func (r *BiometricResource) Compare(ctx context.Context, params CompareParams, opts ...RequestOption) (*AcceptedResponse, error) {
 	ro := resolveOptions(opts)
 	if err := validateUserDetails(params.UserDetails); err != nil {
+		return nil, err
+	}
+	if err := validateAllowNewEnroll(params.AllowNewEnroll, params.UserID); err != nil {
 		return nil, err
 	}
 	cb, err := r.c.resolveCallback(params.CallbackURL, ro)
@@ -334,6 +353,7 @@ func (r *BiometricResource) Compare(ctx context.Context, params CompareParams, o
 
 	ctx, cancel := r.c.withTimeout(ctx, ro)
 	defer cancel()
+	ctx = withAllowNewEnroll(ctx, params.AllowNewEnroll)
 
 	var out AcceptedResponse
 	if err := operations.Compare(ctx, r.c.transport, params, &out); err != nil {
@@ -467,7 +487,7 @@ func (r *ServicesResource) SupportedDocuments(ctx context.Context, params Suppor
 }
 
 // IDStatus reports the status of an ID type (GET /v3/services/id_status,
-// authenticated).
+// authenticated). SandboxStatus is sandbox only and fakes the provider's state.
 func (r *ServicesResource) IDStatus(ctx context.Context, params IDStatusParams, opts ...RequestOption) (*IDStatusResponse, error) {
 	ctx, cancel := r.c.withTimeout(ctx, resolveOptions(opts))
 	defer cancel()

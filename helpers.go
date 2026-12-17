@@ -72,6 +72,15 @@ func validateEnrolledUser(userID *string) error {
 	return nil
 }
 
+// validateAllowNewEnroll checks the UserID an allow_new_enroll grant needs,
+// before any request is made.
+func validateAllowNewEnroll(allow *bool, userID *string) error {
+	if allow != nil && *allow && (userID == nil || strings.TrimSpace(*userID) == "") {
+		return validationErrorf("user_id is required when allow_new_enroll is true")
+	}
+	return nil
+}
+
 func validateBiometricKYC(p BiometricKYCParams, useEnrolledImage bool) error {
 	if useEnrolledImage {
 		if err := validateEnrolledUser(p.UserID); err != nil {

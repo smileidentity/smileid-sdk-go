@@ -161,9 +161,8 @@ func TestEnhancedKYC(t *testing.T) {
 			PartnerParams: partner, Metadata: metadata, UserID: str("u1"),
 		}, out)
 		want := base
-		want.UserIDHeader = "u1"
 		want.Parts = []string{"country=NG", "id_type=BVN", "id_number=123", userDetailsJSON, consentJSON,
-			"callback_url=https://cb", "bank_code=058", "operator=MTN", partnerJSON, metadataJSON}
+			"callback_url=https://cb", "bank_code=058", "operator=MTN", partnerJSON, metadataJSON, "user_id=u1"}
 		check(t, rec, err, out, want)
 	})
 
@@ -204,9 +203,9 @@ func TestEnhancedKYC(t *testing.T) {
 			}
 		}
 		rec.req.ResponseHeaders = nil
-		want := shape{Method: "POST", Path: "/v3/enhanced_kyc/sync", Authenticated: true, BodyKind: BodyMultipart, UserIDHeader: "u1"}
+		want := shape{Method: "POST", Path: "/v3/enhanced_kyc/sync", Authenticated: true, BodyKind: BodyMultipart}
 		want.Parts = []string{"country=NG", "id_type=BVN", "id_number=123", userDetailsJSON, consentJSON,
-			"callback_url=https://cb", "bank_code=058", "operator=MTN", partnerJSON, metadataJSON}
+			"callback_url=https://cb", "bank_code=058", "operator=MTN", partnerJSON, metadataJSON, "user_id=u1"}
 		check(t, rec, err, out, want)
 		if rec.req.Product != "enhanced_kyc" || rec.req.Idempotent {
 			t.Errorf("product = %q, idempotent = %v", rec.req.Product, rec.req.Idempotent)
@@ -265,7 +264,7 @@ func TestDocumentVerification(t *testing.T) {
 	}
 	fullParts := []string{"country=KE", "id_type=PASSPORT", "selfie_image file=selfie.jpg",
 		"liveness_images files=l1.jpg,l2.jpg", "document file=front.png", "document_back file=back.png",
-		userDetailsJSON, consentJSON, "callback_url=https://cb", partnerJSON, metadataJSON}
+		userDetailsJSON, consentJSON, "callback_url=https://cb", partnerJSON, metadataJSON, "user_id=u2"}
 	minimal := models.DocumentVerificationParams{
 		SelfieImage: img("selfie.jpg"), LivenessImages: liveness, Document: img("front.png"),
 		Consent: consent, Country: "KE", UserDetails: userDetails,
@@ -278,12 +277,11 @@ func TestDocumentVerification(t *testing.T) {
 		"/v3/enhanced_document_verification": EnhancedDocumentVerification,
 	}
 	for path, op := range ops {
-		base := shape{Method: "POST", Path: path, Authenticated: true, NeedsPartnerIDHeader: true, BodyKind: BodyMultipart}
+		base := shape{Method: "POST", Path: path, Authenticated: true, BodyKind: BodyMultipart}
 		t.Run(path+" all fields", func(t *testing.T) {
 			rec, out := &recorder{}, &models.AcceptedResponse{}
 			err := op(ctx, rec, full, out)
 			want := base
-			want.UserIDHeader = "u2"
 			want.Parts = fullParts
 			check(t, rec, err, out, want)
 		})
@@ -306,16 +304,16 @@ func TestResidencyDocumentVerification(t *testing.T) {
 		PartnerParams: partner, Metadata: metadata, UserID: str("u3"),
 	}, out)
 	check(t, rec, err, out, shape{
-		Method: "POST", Path: "/v3/residency_document_verification", UserIDHeader: "u3",
-		Authenticated: true, NeedsPartnerIDHeader: true, BodyKind: BodyMultipart,
+		Method: "POST", Path: "/v3/residency_document_verification",
+		Authenticated: true, BodyKind: BodyMultipart,
 		Parts: []string{"country=AE", "id_type=PASSPORT", "selfie_image file=selfie.jpg",
 			"liveness_images files=l1.jpg,l2.jpg", "document file=front.png", "document_back file=back.png",
-			userDetailsJSON, consentJSON, "callback_url=https://cb", partnerJSON, metadataJSON, "visa file=visa.jpg"},
+			userDetailsJSON, consentJSON, "callback_url=https://cb", partnerJSON, metadataJSON, "user_id=u3", "visa file=visa.jpg"},
 	})
 }
 
 func TestBiometricKYC(t *testing.T) {
-	base := shape{Method: "POST", Path: "/v3/biometric_kyc", Authenticated: true, NeedsPartnerIDHeader: true, BodyKind: BodyMultipart}
+	base := shape{Method: "POST", Path: "/v3/biometric_kyc", Authenticated: true, BodyKind: BodyMultipart}
 
 	t.Run("all fields", func(t *testing.T) {
 		rec, out := &recorder{}, &models.AcceptedResponse{}
@@ -325,10 +323,9 @@ func TestBiometricKYC(t *testing.T) {
 			SandboxResult: flt(0.5), PartnerParams: partner, Metadata: metadata, UserID: str("u4"),
 		}, out)
 		want := base
-		want.UserIDHeader = "u4"
 		want.Parts = []string{"country=GH", "id_type=GHANA_CARD", "id_number=GHA-1", "selfie_image file=selfie.jpg",
 			"liveness_images files=l1.jpg,l2.jpg", userDetailsJSON, consentJSON, "callback_url=https://cb",
-			"sandbox_result=0.5", partnerJSON, metadataJSON}
+			"sandbox_result=0.5", partnerJSON, metadataJSON, "user_id=u4"}
 		check(t, rec, err, out, want)
 	})
 
@@ -354,9 +351,8 @@ func TestRegistration(t *testing.T) {
 			PartnerParams: partner, Metadata: metadata, UserID: str("u5"),
 		}, out)
 		want := base
-		want.UserIDHeader = "u5"
 		want.Parts = []string{"selfie_image file=selfie.jpg", "liveness_images files=l1.jpg,l2.jpg", userDetailsJSON,
-			consentJSON, "allow_new_enroll=true", "callback_url=https://cb", "sandbox_result=1", partnerJSON, metadataJSON}
+			consentJSON, "callback_url=https://cb", "sandbox_result=1", partnerJSON, metadataJSON, "user_id=u5"}
 		check(t, rec, err, out, want)
 	})
 
@@ -412,7 +408,7 @@ func TestCompare(t *testing.T) {
 		}, out)
 		want := base
 		want.Parts = []string{"selfie_image file=selfie.jpg", "comparison_image file=id.jpg", "comparison_image_type=ID_CARD",
-			userDetailsJSON, consentJSON, "liveness_images files=l1.jpg,l2.jpg", "allow_new_enroll=false",
+			userDetailsJSON, consentJSON, "liveness_images files=l1.jpg,l2.jpg",
 			"user_id=u7", "callback_url=https://cb", "sandbox_result=2", partnerJSON, metadataJSON}
 		check(t, rec, err, out, want)
 	})
@@ -524,6 +520,10 @@ func TestServiceLookups(t *testing.T) {
 			out := &models.IDStatusResponse{}
 			return out, IDStatus(ctx, r, models.IDStatusParams{Country: "NG", IDType: "NIN"}, out)
 		}, "/v3/services/id_status", "country=NG&id_type=NIN", true},
+		{"id status sandbox_status", func(r *recorder) (interface{}, error) {
+			out := &models.IDStatusResponse{}
+			return out, IDStatus(ctx, r, models.IDStatusParams{Country: "NG", IDType: "NIN", SandboxStatus: str("offline")}, out)
+		}, "/v3/services/id_status", "country=NG&id_type=NIN&sandbox_status=offline", true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

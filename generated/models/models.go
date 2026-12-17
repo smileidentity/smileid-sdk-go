@@ -58,6 +58,9 @@ type JobStatus struct {
 	JobID   string `json:"job_id"`
 	UserID  string `json:"user_id"`
 	Message string `json:"message"`
+	// CreatedAt is when the API generated this status response, as an ISO 8601
+	// string.
+	CreatedAt string `json:"created_at,omitempty"`
 }
 
 // IsComplete reports whether the job reached a terminal decision, that is any

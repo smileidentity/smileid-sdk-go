@@ -294,6 +294,8 @@ accepted, err := client.Biometric.Enroll(ctx, usesmileid.RegistrationParams{
 })
 ```
 
+To let a passing job replace the selfie of a user who is already enrolled, set `AllowNewEnroll: usesmileid.Bool(true)` and pass that user's `UserID`. `Biometric.Compare` takes the same field. Without a `UserID`, the call returns a `*ValidationError` before anything is sent. The SDK sends it on the token request, the only place the API accepts it.
+
 ### Biometric authentication
 
 `UserID`, `SelfieImage` and `LivenessImages` are required.
@@ -332,6 +334,8 @@ if err != nil {
 fmt.Println(status.Status, status.Message)
 // clear Job completed
 ```
+
+`status.CreatedAt` is when the API generated the response, for example `2026-07-07T12:34:56.000Z`.
 
 `Status` is `processing` while the job runs, `not_found` for an unknown job, and otherwise the decision itself: `clear`, `block`, `attention` or `error`. `Message` is human-readable text, not the decision. `status.IsComplete()` reports whether the job reached a decision.
 
@@ -499,6 +503,16 @@ docs, err := client.Services.SupportedDocuments(ctx, usesmileid.SupportedDocumen
 idStatus, err := client.Services.IDStatus(ctx, usesmileid.IDStatusParams{
     Country: "NG",
     IDType:  "NIN",
+})
+```
+
+In the sandbox only, set `SandboxStatus` to fake the provider's state: `online` (the default), `interruption`, `offline` or `no_data` (a 400 no-data error). Production ignores it but still rejects a value not on that list.
+
+```go
+idStatus, err := client.Services.IDStatus(ctx, usesmileid.IDStatusParams{
+    Country:       "NG",
+    IDType:        "NIN",
+    SandboxStatus: usesmileid.String("offline"),
 })
 ```
 
