@@ -13,7 +13,7 @@ type EnhancedKYCParams struct {
 	PartnerParams map[string]string
 	Metadata      []MetadataEntry
 	DeviceDetails []DeviceDetail
-	UserID        *string // routed to the User-ID header
+	UserID        *string // sent in the request body
 }
 
 // BasicKYCParams holds the request fields for Basic KYC verification
@@ -51,7 +51,7 @@ type DocumentVerificationParams struct {
 	PartnerParams  map[string]string
 	Metadata       []MetadataEntry
 	DeviceDetails  []DeviceDetail
-	UserID         *string // routed to the User-ID header
+	UserID         *string // sent in the request body
 }
 
 // ResidencyDocumentVerificationParams holds the request fields for residency
@@ -71,7 +71,7 @@ type ResidencyDocumentVerificationParams struct {
 	PartnerParams  map[string]string
 	Metadata       []MetadataEntry
 	DeviceDetails  []DeviceDetail
-	UserID         *string // routed to the User-ID header
+	UserID         *string // sent in the request body
 }
 
 // BiometricKYCParams holds the request fields for biometric KYC verification.
@@ -90,10 +90,12 @@ type BiometricKYCParams struct {
 	PartnerParams  map[string]string
 	Metadata       []MetadataEntry
 	DeviceDetails  []DeviceDetail
-	UserID         *string // routed to the User-ID header
+	UserID         *string // sent in the request body
 }
 
 // RegistrationParams holds the request fields for biometric enrollment.
+// AllowNewEnroll true lets a passing job replace the enrolled user's selfie. It
+// needs UserID and is sent on the token request, never in the job body.
 type RegistrationParams struct {
 	SelfieImage    *BinaryInput
 	LivenessImages []*BinaryInput
@@ -105,7 +107,7 @@ type RegistrationParams struct {
 	PartnerParams  map[string]string
 	Metadata       []MetadataEntry
 	DeviceDetails  []DeviceDetail
-	UserID         *string // routed to the User-ID header
+	UserID         *string // sent in the request body
 }
 
 // AuthenticationParams holds the request fields for biometric authentication.
@@ -124,7 +126,9 @@ type AuthenticationParams struct {
 }
 
 // CompareParams holds the request fields for the smart selfie compare
-// operation. UserID is optional and routed to the request body.
+// operation. UserID is optional and routed to the request body. AllowNewEnroll
+// works as for RegistrationParams: it is sent on the token request and needs
+// UserID.
 type CompareParams struct {
 	SelfieImage         *BinaryInput
 	ComparisonImage     *BinaryInput
@@ -168,9 +172,14 @@ type ClearFraudParams struct {
 }
 
 // IDStatusParams holds the query fields for GET /v3/services/id_status.
+//
+// SandboxStatus is sandbox only. It fakes the provider's state: "online" (the
+// default), "interruption", "offline" or "no_data" (a 400 no-data error).
+// Production ignores it but still rejects a value not on that list.
 type IDStatusParams struct {
-	Country string
-	IDType  string
+	Country       string
+	IDType        string
+	SandboxStatus *string
 }
 
 // RateLimitResetParams holds the multipart fields for
