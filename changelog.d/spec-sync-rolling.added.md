@@ -1,0 +1,2 @@
+- Every verification, screening and enrolment request now takes an optional `DeviceDetails` (`[]DeviceDetail`), matching API spec v3.1303.0. Set an entry named `ip` to the IP address of the end user's device, as your server saw it, and Smile ID records it with the job and returns it in the result's `device_signals.device_details`. Send either `DeviceDetails` or `Metadata`, not both: the API rejects a request with both.
+- `EnhancedKYCResult` now has a `DeviceSignals` field, matching API spec v3.1303.0.
