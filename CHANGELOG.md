@@ -7,10 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [13.7.0] - 2026-12-18
+
 ### Added
 
 - `JobStatus.CreatedAt`, from the `created_at` field that `GET /v3/status/{jobId}` always returns: when the API generated the status response.
 - `IDStatusParams.SandboxStatus`, an optional `sandbox_status` query parameter for `Services.IDStatus`, for sandbox only. It fakes the provider's state: `online` (the default), `interruption`, `offline` or `no_data` (a 400 no-data error). Production ignores it but still rejects a value not on that list.
+- Every verification, screening and enrolment request now takes an optional `DeviceDetails` (`[]DeviceDetail`), matching API spec v3.1303.0. Set an entry named `ip` to the IP address of the end user's device, as your server saw it, and Smile ID records it with the job and returns it in the result's `device_signals.device_details`. Send either `DeviceDetails` or `Metadata`, not both: the API rejects a request with both.
+- `EnhancedKYCResult` now has a `DeviceSignals` field, matching API spec v3.1303.0.
 
 ### Changed
 
